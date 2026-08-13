@@ -1,6 +1,7 @@
 # DGII — Sistema de Gestión de Contribuyentes y Resumen de ITBIS (Prueba Técnica)
 
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
+[![CPM](https://img.shields.io/badge/NuGet-Central%20Package%20Management-blue)](https://learn.microsoft.com/en-us/nuget/consume-packages/central-package-management)
 [![Minimal APIs](https://img.shields.io/badge/API-Minimal%20APIs-blue)](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis)
 [![CQRS & MediatR](https://img.shields.io/badge/Pattern-CQRS%20%2B%20MediatR-purple)](https://github.com/jbogard/MediatR)
 [![Angular 19](https://img.shields.io/badge/Angular-19.0-DD0031?logo=angular)](https://angular.dev/)
@@ -9,7 +10,7 @@
 [![Docker](https://img.shields.io/badge/Docker-3%20Containers-2496ED?logo=docker)](https://www.docker.com/)
 [![Build & Test](https://img.shields.io/badge/Tests-100%25%20Passing-brightgreen)]()
 
-Solución integral de producción completamente **contenerizada con Docker Compose** (PostgreSQL 16, .NET 10 Minimal API y Angular 19 sobre NGINX Alpine) para la **Dirección General de Impuestos Internos (DGII)** de la República Dominicana.
+Solución integral de producción completamente **contenerizada con Docker Compose** (PostgreSQL 16, .NET 10 Minimal API y Angular 19 sobre NGINX Alpine) desarrollada con **Clean Architecture**, **CQRS + MediatR** y **Central Package Management (CPM)** para la **Dirección General de Impuestos Internos (DGII)** de la República Dominicana.
 
 El sistema permite a los directores de la DGII consultar el catálogo de contribuyentes (personas físicas y jurídicas) junto con la suma consolidada del **18% del ITBIS reportado** a través de sus comprobantes fiscales (NCF).
 
@@ -43,29 +44,13 @@ El sistema administra las relaciones entre dos entidades principales:
 
 ---
 
-## ✅ Cumplimiento de Especificaciones
-
-| Requisito Solicitado | Estado | Implementación Técnica |
-| :--- | :---: | :--- |
-| **Backend en .NET Core** | **CUMPLIDO** | Web API moderna basada en **Minimal APIs (.NET 10)**. |
-| **Frontend en Framework Moderno** | **CUMPLIDO** | Aplicación web interactiva en **Angular 19** con Standalone Components. |
-| **Patrón CQRS & MediatR** | **CUMPLIDO** | Desacoplamiento total de la lógica de aplicación utilizando la librería **MediatR (v14)**. |
-| **Clean Architecture (Capas Separadas)** | **CUMPLIDO** | Proyectos desacoplados: `Domain`, `Application`, `Infrastructure`, `Api`, `Web`. |
-| **Log de Errores y Excepciones** | **CUMPLIDO** | `ILogger<T>` en cada capa y middleware centralizado (`GlobalExceptionHandlerMiddleware`) que retorna RFC7807 ProblemDetails. |
-| **Principios SOLID** | **CUMPLIDO** | Separación estricta de responsabilidades (SRP), inyección de dependencias (DIP), e interfaces segregadas (ISP). |
-| **Inyección de Dependencias** | **CUMPLIDO** | Contenedor de IoC en `Program.cs` e inyección mediante constructor / `inject()` en Angular. |
-| **Pruebas Unitarias e Integración** | **CUMPLIDO** | 7/7 pruebas automatizadas aprobadas (100% éxito) con xUnit, WebApplicationFactory y EF Core InMemory. |
-| **Persistencia Relacional (Extra)** | **CUMPLIDO** | Base de datos relacional **PostgreSQL 16** administrada con EF Core Migrations. |
-| **Dockerización Completa (Extra)** | **CUMPLIDO** | **3 Contenedores Orquestados**: PostgreSQL 16, .NET 10 API y Frontend Angular 19 servido por **NGINX Alpine** en el puerto `80`. |
-
----
-
 ## 🏗️ Arquitectura de Software (Minimal APIs + CQRS & MediatR)
 
 ### Estructura de Proyectos
 
 ```text
 d:\Projects\DGIITest\
+├── Directory.Packages.props  # Central Package Management (CPM) para todas las dependencias NuGet
 ├── src/
 │   ├── DGII.Domain/          # Entidades (Taxpayer, FiscalReceipt), Enums (TaxpayerType, TaxpayerStatus)
 │   ├── DGII.Application/     # CQRS Queries & Handlers (MediatR), DTOs & Interfaces de Servicios
