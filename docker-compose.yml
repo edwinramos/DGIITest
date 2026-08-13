@@ -1,5 +1,7 @@
+version: '3.8'
+
 services:
-  postgres:
+  db:
     image: postgres:16-alpine
     container_name: dgii_postgres
     restart: always
@@ -23,14 +25,25 @@ services:
       dockerfile: Dockerfile
     container_name: dgii_api
     restart: always
+    environment:
+      - ConnectionStrings__DefaultConnection=Host=db;Port=5432;Database=dgii_db;Username=dgii_user;Password=dgii_password
+      - ASPNETCORE_ENVIRONMENT=Production
     ports:
       - "5000:8080"
-    environment:
-      - ConnectionStrings__DefaultConnection=Host=postgres;Port=5432;Database=dgii_db;Username=dgii_user;Password=dgii_password;
-      - ASPNETCORE_ENVIRONMENT=Production
     depends_on:
-      postgres:
+      db:
         condition: service_healthy
+
+  web:
+    build:
+      context: ./src/DGII.Web
+      dockerfile: Dockerfile
+    container_name: dgii_web
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - api
 
 volumes:
   postgres_data:

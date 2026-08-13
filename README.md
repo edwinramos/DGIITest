@@ -5,10 +5,11 @@
 [![CQRS & MediatR](https://img.shields.io/badge/Pattern-CQRS%20%2B%20MediatR-purple)](https://github.com/jbogard/MediatR)
 [![Angular 19](https://img.shields.io/badge/Angular-19.0-DD0031?logo=angular)](https://angular.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql)](https://www.postgresql.org/)
-[![Docker](https://img.shields.io/badge/Docker-Enabled-2496ED?logo=docker)](https://www.docker.com/)
+[![NGINX](https://img.shields.io/badge/Web-NGINX%20Alpine-009639?logo=nginx)](https://www.nginx.com/)
+[![Docker](https://img.shields.io/badge/Docker-3%20Containers-2496ED?logo=docker)](https://www.docker.com/)
 [![Build & Test](https://img.shields.io/badge/Tests-100%25%20Passing-brightgreen)]()
 
-Solución integral de producción desarrollada bajo **Clean Architecture**, **Minimal APIs**, **Patrón CQRS con MediatR**, **.NET 10** y **Angular 19** para la **Dirección General de Impuestos Internos (DGII)** de la República Dominicana.
+Solución integral de producción completamente **contenerizada con Docker Compose** (PostgreSQL 16, .NET 10 Minimal API y Angular 19 sobre NGINX Alpine) para la **Dirección General de Impuestos Internos (DGII)** de la República Dominicana.
 
 El sistema permite a los directores de la DGII consultar el catálogo de contribuyentes (personas físicas y jurídicas) junto con la suma consolidada del **18% del ITBIS reportado** a través de sus comprobantes fiscales (NCF).
 
@@ -21,6 +22,7 @@ El sistema permite a los directores de la DGII consultar el catálogo de contrib
 - [Arquitectura de Software (Minimal APIs + CQRS & MediatR)](#-arquitectura-de-software-minimal-apis--cqrs--mediatr)
 - [Guía de Instalación de Docker](#-guía-de-instalación-de-docker)
 - [Guía de Ejecución y Prueba de Casos](#-guía-de-ejecución-y-prueba-de-casos)
+- [Solución de Conflictos Comunes en Docker](#-solución-de-conflictos-comunes-en-docker)
 - [Ejecución de Pruebas Automatizadas](#-ejecución-de-pruebas-automatizadas)
 - [Comandos Útiles de Mantenimiento](#-comandos-útiles-de-mantenimiento)
 
@@ -45,17 +47,16 @@ El sistema administra las relaciones entre dos entidades principales:
 
 | Requisito Solicitado | Estado | Implementación Técnica |
 | :--- | :---: | :--- |
-| **Backend en .NET Core** | **CUMPLIDO** | Web API moderna basada exclusivamente en **Minimal APIs (.NET 10)**. |
+| **Backend en .NET Core** | **CUMPLIDO** | Web API moderna basada en **Minimal APIs (.NET 10)**. |
 | **Frontend en Framework Moderno** | **CUMPLIDO** | Aplicación web interactiva en **Angular 19** con Standalone Components. |
 | **Patrón CQRS & MediatR** | **CUMPLIDO** | Desacoplamiento total de la lógica de aplicación utilizando la librería **MediatR (v14)**. |
-| **Uso de Librerías de Terceros** | **CUMPLIDO** | MediatR 14, EF Core 10, Npgsql PostgreSQL, Swashbuckle OpenAPI, xUnit, Moq, FluentAssertions. |
 | **Clean Architecture (Capas Separadas)** | **CUMPLIDO** | Proyectos desacoplados: `Domain`, `Application`, `Infrastructure`, `Api`, `Web`. |
 | **Log de Errores y Excepciones** | **CUMPLIDO** | `ILogger<T>` en cada capa y middleware centralizado (`GlobalExceptionHandlerMiddleware`) que retorna RFC7807 ProblemDetails. |
 | **Principios SOLID** | **CUMPLIDO** | Separación estricta de responsabilidades (SRP), inyección de dependencias (DIP), e interfaces segregadas (ISP). |
 | **Inyección de Dependencias** | **CUMPLIDO** | Contenedor de IoC en `Program.cs` e inyección mediante constructor / `inject()` en Angular. |
 | **Pruebas Unitarias e Integración** | **CUMPLIDO** | 7/7 pruebas automatizadas aprobadas (100% éxito) con xUnit, WebApplicationFactory y EF Core InMemory. |
 | **Persistencia Relacional (Extra)** | **CUMPLIDO** | Base de datos relacional **PostgreSQL 16** administrada con EF Core Migrations. |
-| **Dockerización (Extra)** | **CUMPLIDO** | `Dockerfile` multi-etapa y `docker-compose.yml` listos para entorno de producción. |
+| **Dockerización Completa (Extra)** | **CUMPLIDO** | **3 Contenedores Orquestados**: PostgreSQL 16, .NET 10 API y Frontend Angular 19 servido por **NGINX Alpine** en el puerto `80`. |
 
 ---
 
@@ -69,55 +70,14 @@ d:\Projects\DGIITest\
 │   ├── DGII.Domain/          # Entidades (Taxpayer, FiscalReceipt), Enums (TaxpayerType, TaxpayerStatus)
 │   ├── DGII.Application/     # CQRS Queries & Handlers (MediatR), DTOs & Interfaces de Servicios
 │   ├── DGII.Infrastructure/  # DbContext EF Core, Mapeos, Migraciones, PostgreSQL y Seed Data
-│   ├── DGII.Api/             # Endpoints Minimal APIs (ContribuyentesEndpoints, ComprobantesEndpoints), Middleware & Swagger UI
-│   └── DGII.Web/             # Aplicación Frontend Angular 19 (Dashboard de Directores)
+│   ├── DGII.Api/             # Endpoints Minimal APIs, Middleware & Swagger UI
+│   └── DGII.Web/             # Aplicación Frontend Angular 19 (Dockerfile + nginx.conf)
 ├── tests/
 │   ├── DGII.UnitTests/       # Pruebas Unitarias de Servicios y CQRS Handlers
 │   └── DGII.IntegrationTests/# Pruebas de Integración HTTP de los Endpoints API
-├── Dockerfile
-├── docker-compose.yml
+├── Dockerfile                # Multi-stage Dockerfile para .NET 10 API
+├── docker-compose.yml        # Orquestación de 3 contenedores (db, api, web)
 └── DGII.slnx
-```
-
-### Flujo de Ejecución con Minimal APIs & MediatR
-
-```text
-[Cliente HTTP / Frontend Angular]
-              │
-              ▼
-  [ContribuyentesEndpoints] ──(MapGet "/api/contribuyentes/resumen-itbis")
-              │
-              ▼ (envía GetTaxpayerItbisSummaryQuery via IMediator)
-     [MediatR Mediator Pipeline]
-              │
-              ▼
- [GetTaxpayerItbisSummaryQueryHandler] ──(Ejecuta consulta LINQ agregada en PostgreSQL)
-              │
-              ▼
-   [Respuesta TaxpayerItbisSummaryDto]
-```
-
-### Ejemplo de Mapeo Minimal API Modulado
-
-```csharp
-public static class ContribuyentesEndpoints
-{
-    public static IEndpointRouteBuilder MapContribuyentesEndpoints(this IEndpointRouteBuilder routes)
-    {
-        var group = routes.MapGroup("/api/contribuyentes")
-            .WithTags("Contribuyentes");
-
-        group.MapGet("/resumen-itbis", async (IMediator mediator, CancellationToken cancellationToken) =>
-        {
-            var summary = await mediator.Send(new GetTaxpayerItbisSummaryQuery(), cancellationToken);
-            return Results.Ok(summary);
-        })
-        .WithName("GetTaxpayerItbisSummary")
-        .Produces<IEnumerable<TaxpayerItbisSummaryDto>>(StatusCodes.Status200OK);
-
-        return routes;
-    }
-}
 ```
 
 ---
@@ -144,38 +104,27 @@ Para ejecutar el proyecto en contenedores, asegúrate de contar con Docker insta
    docker compose version
    ```
 
-### Instalación en macOS
-
-1. Descarga el instalador desde [Docker Desktop para Mac](https://www.docker.com/products/docker-desktop/).
-2. Arrastra la aplicación Docker a la carpeta `Applications`.
-3. Abre Docker Desktop y completa el asistente inicial.
-
-### Instalación en Linux (Ubuntu/Debian)
-
-```bash
-sudo apt update
-sudo apt install -y ca-certificates curl gnupg
-sudo install -m 0755 -d /etc/apt/keyrings
-curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
-sudo chmod a+r /etc/apt/keyrings/docker.gpg
-
-echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
-
-sudo apt update
-sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
-```
-
 ---
 
 ## 🧪 Guía de Ejecución y Prueba de Casos
 
-### Caso 1: Despliegue Completo con Docker Compose
+### Caso 1: Despliegue Completo de los 3 Contenedores con Docker Compose
 
 Abre una terminal en el directorio raíz del proyecto (`d:\Projects\DGIITest`) y ejecuta:
 
 ```bash
+docker compose down
 docker compose up --build -d
 ```
+
+Este comando iniciará:
+1. **`dgii_postgres`**: Base de datos PostgreSQL 16 Alpine (puerto `5432`).
+2. **`dgii_api`**: Backend .NET 10 Minimal API (puerto `5000` / `8080`).
+3. **`dgii_web`**: Frontend Angular 19 servido por **NGINX Alpine** (puerto `80`).
+
+ Una vez ejecutado, abre la aplicación en tu navegador:
+👉 **Frontend Web Angular**: [http://localhost](http://localhost) (puerto 80)
+👉 **Swagger / OpenAPI**: [http://localhost:5000/swagger](http://localhost:5000/swagger)
 
 ---
 
@@ -197,34 +146,35 @@ El contribuyente **JUAN PEREZ (`98754321012`)** posee 2 comprobantes registrados
 
 ---
 
-### Caso 4: Verificar Contribuyente Sin Comprobantes ($0.00 para RNC `40212345678`)
+### Caso 4: Probar la Aplicación Web Contenerizada (Dashboard e Interacción Modal)
 
-La contribuyente **MARIA RODRIGUEZ (`40212345678`)** no registra comprobantes fiscales.
-El sistema retorna correctamente: **`totalItbis: 0.00`**.
+1. Abre en tu navegador:
+   👉 [http://localhost](http://localhost)
 
----
-
-### Caso 5: Exploración con Swagger / OpenAPI UI
-
-Abre en tu navegador:
-👉 [http://localhost:5000/swagger](http://localhost:5000/swagger)
-
----
-
-### Caso 6: Probar la Aplicación Web en Angular (Dashboard e Interacción Modal)
-
-1. En una terminal, navega al proyecto web e inicia el servidor de desarrollo:
-   ```bash
-   cd src/DGII.Web
-   npm install
-   npm start
-   ```
-2. Abre en tu navegador:
-   👉 [http://localhost:4200](http://localhost:4200)
-
-3. **Prueba Interactiva de Selección**:
+2. **Prueba Interactiva de Selección**:
    - En la tabla de contribuyentes, haz clic en la fila de **JUAN PEREZ (`98754321012`)** o en el botón **"Ver Comprobantes"**.
    - Se desplegará la **modal de detalle** mostrando sus 2 comprobantes fiscales y la tarjeta de resumen indicando la suma acumulada: **`RD$216.00`**.
+
+---
+
+## 🛠️ Solución de Conflictos Comunes en Docker
+
+Si al ejecutar `docker compose up` recibes un mensaje indicando que el nombre del contenedor ya está en uso (*Conflict. The container name "/dgii_postgres" is already in use*):
+
+1. **Detener y remover los contenedores existentes**:
+   ```bash
+   docker compose down
+   ```
+
+2. **Si el contenedor sigue persistiendo en segundo plano, forzar eliminación**:
+   ```bash
+   docker rm -f dgii_postgres dgii_api dgii_web
+   ```
+
+3. **Volver a construir y desplegar**:
+   ```bash
+   docker compose up --build -d
+   ```
 
 ---
 
@@ -246,12 +196,12 @@ Total: 7 / 7 Pruebas Aprobadas (100% éxito)
 
 ## ⚙️ Comandos Útiles de Mantenimiento
 
-- **Ver logs en vivo de la API en Docker**:
+- **Ver logs en vivo de todos los contenedores**:
   ```bash
-  docker compose logs -f api
+  docker compose logs -f
   ```
 
-- **Reiniciar contenedores y limpiar base de datos**:
+- **Reiniciar contenedores y resetear base de datos**:
   ```bash
   docker compose down -v
   docker compose up --build -d
