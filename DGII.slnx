@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DGII.Api/DGII.Api.csproj" />
+    <Project Path="src/DGII.Application/DGII.Application.csproj" />
+    <Project Path="src/DGII.Domain/DGII.Domain.csproj" />
+    <Project Path="src/DGII.Infrastructure/DGII.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DGII.IntegrationTests/DGII.IntegrationTests.csproj" />
+    <Project Path="tests/DGII.UnitTests/DGII.UnitTests.csproj" />
+  </Folder>
+</Solution>
