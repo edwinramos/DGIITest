@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using DGII.Api.Endpoints;
 using DGII.Api.Middleware;
 using DGII.Application.Interfaces;
 using DGII.Infrastructure.Persistence;
@@ -8,12 +9,11 @@ using Microsoft.OpenApi;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddControllers()
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
-    });
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase;
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
 
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
@@ -23,6 +23,8 @@ builder.Services.AddScoped<ITaxpayerService, TaxpayerService>();
 builder.Services.AddScoped<IFiscalReceiptService, FiscalReceiptService>();
 
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DGII.Application.Dtos.TaxpayerDto).Assembly));
+
+builder.Services.AddAuthorization();
 
 builder.Services.AddCors(options =>
 {
@@ -41,7 +43,7 @@ builder.Services.AddSwaggerGen(c =>
     {
         Title = "DGII Fiscal Receipts & Taxpayers API",
         Version = "v1",
-        Description = "REST API for Dirección General de Impuestos Internos (DGII) - Taxpayer & ITBIS Summary Management System"
+        Description = "Minimal REST API for Dirección General de Impuestos Internos (DGII) - Taxpayer & ITBIS Summary Management System"
     });
 });
 
@@ -63,7 +65,8 @@ app.UseCors("AllowAngularApp");
 
 app.UseAuthorization();
 
-app.MapControllers();
+app.MapContribuyentesEndpoints();
+app.MapComprobantesEndpoints();
 
 using (var scope = app.Services.CreateScope())
 {

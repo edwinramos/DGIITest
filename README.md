@@ -1,13 +1,14 @@
 # DGII — Sistema de Gestión de Contribuyentes y Resumen de ITBIS (Prueba Técnica)
 
 [![.NET 10](https://img.shields.io/badge/.NET-10.0-512BD4?logo=dotnet)](https://dotnet.microsoft.com/)
+[![Minimal APIs](https://img.shields.io/badge/API-Minimal%20APIs-blue)](https://learn.microsoft.com/en-us/aspnet/core/fundamentals/minimal-apis)
 [![CQRS & MediatR](https://img.shields.io/badge/Pattern-CQRS%20%2B%20MediatR-purple)](https://github.com/jbogard/MediatR)
 [![Angular 19](https://img.shields.io/badge/Angular-19.0-DD0031?logo=angular)](https://angular.dev/)
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql)](https://www.postgresql.org/)
 [![Docker](https://img.shields.io/badge/Docker-Enabled-2496ED?logo=docker)](https://www.docker.com/)
 [![Build & Test](https://img.shields.io/badge/Tests-100%25%20Passing-brightgreen)]()
 
-Solución integral de producción desarrollada bajo **Clean Architecture**, **Patrón CQRS con MediatR**, **.NET 10** y **Angular 19** para la **Dirección General de Impuestos Internos (DGII)** de la República Dominicana.
+Solución integral de producción desarrollada bajo **Clean Architecture**, **Minimal APIs**, **Patrón CQRS con MediatR**, **.NET 10** y **Angular 19** para la **Dirección General de Impuestos Internos (DGII)** de la República Dominicana.
 
 El sistema permite a los directores de la DGII consultar el catálogo de contribuyentes (personas físicas y jurídicas) junto con la suma consolidada del **18% del ITBIS reportado** a través de sus comprobantes fiscales (NCF).
 
@@ -17,7 +18,7 @@ El sistema permite a los directores de la DGII consultar el catálogo de contrib
 
 - [Descripción del Proyecto](#-descripción-del-proyecto)
 - [Cumplimiento de Especificaciones](#-cumplimiento-de-especificaciones)
-- [Arquitectura de Software (Clean Architecture + CQRS & MediatR)](#-arquitectura-de-software-clean-architecture--cqrs--mediatr)
+- [Arquitectura de Software (Minimal APIs + CQRS & MediatR)](#-arquitectura-de-software-minimal-apis--cqrs--mediatr)
 - [Guía de Instalación de Docker](#-guía-de-instalación-de-docker)
 - [Guía de Ejecución y Prueba de Casos](#-guía-de-ejecución-y-prueba-de-casos)
 - [Ejecución de Pruebas Automatizadas](#-ejecución-de-pruebas-automatizadas)
@@ -44,7 +45,7 @@ El sistema administra las relaciones entre dos entidades principales:
 
 | Requisito Solicitado | Estado | Implementación Técnica |
 | :--- | :---: | :--- |
-| **Backend en .NET Core** | **CUMPLIDO** | ASP.NET Core Web API en **.NET 10**. |
+| **Backend en .NET Core** | **CUMPLIDO** | Web API moderna basada exclusivamente en **Minimal APIs (.NET 10)**. |
 | **Frontend en Framework Moderno** | **CUMPLIDO** | Aplicación web interactiva en **Angular 19** con Standalone Components. |
 | **Patrón CQRS & MediatR** | **CUMPLIDO** | Desacoplamiento total de la lógica de aplicación utilizando la librería **MediatR (v14)**. |
 | **Uso de Librerías de Terceros** | **CUMPLIDO** | MediatR 14, EF Core 10, Npgsql PostgreSQL, Swashbuckle OpenAPI, xUnit, Moq, FluentAssertions. |
@@ -58,7 +59,7 @@ El sistema administra las relaciones entre dos entidades principales:
 
 ---
 
-## 🏗️ Arquitectura de Software (Clean Architecture + CQRS & MediatR)
+## 🏗️ Arquitectura de Software (Minimal APIs + CQRS & MediatR)
 
 ### Estructura de Proyectos
 
@@ -68,7 +69,7 @@ d:\Projects\DGIITest\
 │   ├── DGII.Domain/          # Entidades (Taxpayer, FiscalReceipt), Enums (TaxpayerType, TaxpayerStatus)
 │   ├── DGII.Application/     # CQRS Queries & Handlers (MediatR), DTOs & Interfaces de Servicios
 │   ├── DGII.Infrastructure/  # DbContext EF Core, Mapeos, Migraciones, PostgreSQL y Seed Data
-│   ├── DGII.Api/             # Controladores REST delgados con IMediator, Middleware de Excepciones y Swagger UI
+│   ├── DGII.Api/             # Endpoints Minimal APIs (ContribuyentesEndpoints, ComprobantesEndpoints), Middleware & Swagger UI
 │   └── DGII.Web/             # Aplicación Frontend Angular 19 (Dashboard de Directores)
 ├── tests/
 │   ├── DGII.UnitTests/       # Pruebas Unitarias de Servicios y CQRS Handlers
@@ -78,15 +79,15 @@ d:\Projects\DGIITest\
 └── DGII.slnx
 ```
 
-### Flujo de Ejecución CQRS con MediatR
+### Flujo de Ejecución con Minimal APIs & MediatR
 
 ```text
 [Cliente HTTP / Frontend Angular]
               │
               ▼
-    [ContribuyentesController] ──(Injecta IMediator)
+  [ContribuyentesEndpoints] ──(MapGet "/api/contribuyentes/resumen-itbis")
               │
-              ▼ (envía GetTaxpayerItbisSummaryQuery)
+              ▼ (envía GetTaxpayerItbisSummaryQuery via IMediator)
      [MediatR Mediator Pipeline]
               │
               ▼
@@ -96,25 +97,25 @@ d:\Projects\DGIITest\
    [Respuesta TaxpayerItbisSummaryDto]
 ```
 
-### Ejemplo de Controlador Delgado (*Thin Controller*)
+### Ejemplo de Mapeo Minimal API Modulado
 
 ```csharp
-[ApiController]
-[Route("api/contribuyentes")]
-public class ContribuyentesController : ControllerBase
+public static class ContribuyentesEndpoints
 {
-    private readonly IMediator _mediator;
-
-    public ContribuyentesController(IMediator mediator)
+    public static IEndpointRouteBuilder MapContribuyentesEndpoints(this IEndpointRouteBuilder routes)
     {
-        _mediator = mediator;
-    }
+        var group = routes.MapGroup("/api/contribuyentes")
+            .WithTags("Contribuyentes");
 
-    [HttpGet("resumen-itbis")]
-    public async Task<ActionResult<IEnumerable<TaxpayerItbisSummaryDto>>> GetTaxpayerItbisSummary(CancellationToken cancellationToken)
-    {
-        var summary = await _mediator.Send(new GetTaxpayerItbisSummaryQuery(), cancellationToken);
-        return Ok(summary);
+        group.MapGet("/resumen-itbis", async (IMediator mediator, CancellationToken cancellationToken) =>
+        {
+            var summary = await mediator.Send(new GetTaxpayerItbisSummaryQuery(), cancellationToken);
+            return Results.Ok(summary);
+        })
+        .WithName("GetTaxpayerItbisSummary")
+        .Produces<IEnumerable<TaxpayerItbisSummaryDto>>(StatusCodes.Status200OK);
+
+        return routes;
     }
 }
 ```
@@ -182,48 +183,6 @@ docker compose up --build -d
 
 ```bash
 curl -X GET "http://localhost:5000/api/contribuyentes/resumen-itbis"
-```
-
-**Respuesta JSON esperada**:
-
-```json
-[
-  {
-    "rncCedula": "98754321012",
-    "nombre": "JUAN PEREZ",
-    "tipo": "PERSONA_FISICA",
-    "estatus": "ACTIVO",
-    "totalItbis": 216.00
-  },
-  {
-    "rncCedula": "123456789",
-    "nombre": "FARMACIA CENTRAL SRL",
-    "tipo": "PERSONA_JURIDICA",
-    "estatus": "INACTIVO",
-    "totalItbis": 540.00
-  },
-  {
-    "rncCedula": "101001111",
-    "nombre": "CONSTRUCTORA DOMINICANA SA",
-    "tipo": "PERSONA_JURIDICA",
-    "estatus": "ACTIVO",
-    "totalItbis": 11700.00
-  },
-  {
-    "rncCedula": "40212345678",
-    "nombre": "MARIA RODRIGUEZ",
-    "tipo": "PERSONA_FISICA",
-    "estatus": "ACTIVO",
-    "totalItbis": 0.00
-  },
-  {
-    "rncCedula": "130998877",
-    "nombre": "SUPERMERCADO TROPICAL SRL",
-    "tipo": "PERSONA_JURIDICA",
-    "estatus": "ACTIVO",
-    "totalItbis": 1350.00
-  }
-]
 ```
 
 ---

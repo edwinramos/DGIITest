@@ -4,13 +4,13 @@ using DGII.Application.Dtos;
 using FluentAssertions;
 using Xunit;
 
-namespace DGII.IntegrationTests.Controllers;
+namespace DGII.IntegrationTests.Endpoints;
 
-public class ComprobantesControllerIntegrationTests : IClassFixture<CustomWebApplicationFactory<Program>>
+public class ComprobantesApiIntegrationTests : IClassFixture<CustomWebApplicationFactory<Program>>
 {
     private readonly HttpClient _client;
 
-    public ComprobantesControllerIntegrationTests(CustomWebApplicationFactory<Program> factory)
+    public ComprobantesApiIntegrationTests(CustomWebApplicationFactory<Program> factory)
     {
         _client = factory.CreateClient();
     }
